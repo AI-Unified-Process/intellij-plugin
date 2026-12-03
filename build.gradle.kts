@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.15.0"
+version = "0.15.1"
 
 repositories {
     mavenCentral()
@@ -48,6 +48,12 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.1</h3>
+            <ul>
+                <li>Specs that declare their ID with the German label <code>**Use-Case-ID:** UC-XXX</code> are
+                    recognised: navigation and Find Usages between code markers, tests and the rules, flows and
+                    scenarios of such a spec work again.</li>
+            </ul>
             <h3>0.15.0</h3>
             <ul>
                 <li>Open questions editor: <code>open_questions.md</code> opens in the editor of the AI Unified
