@@ -183,6 +183,15 @@ class UseCaseIndexTest : UnifiedProcessTestBase() {
         assertEquals("UC-007", UseCaseIndex.extractUseCaseId(spec.virtualFile))
     }
 
+    fun testExtractUseCaseIdReadsGermanBodyMarker() {
+        val spec = myFixture.addFileToProject(
+            "docs/UC-010-entschaedigungsarten-pflegen.md",
+            "# Use Case: Entschädigungsarten pflegen\n\n**Use-Case-ID:** UC-010  \n",
+        )
+
+        assertEquals("UC-010", UseCaseIndex.extractUseCaseId(spec.virtualFile))
+    }
+
     fun testExtractUseCaseIdReturnsNullWithoutMarker() {
         val spec = myFixture.addFileToProject("docs/plain.md", "# Plain doc\n")
         assertNull(UseCaseIndex.extractUseCaseId(spec.virtualFile))

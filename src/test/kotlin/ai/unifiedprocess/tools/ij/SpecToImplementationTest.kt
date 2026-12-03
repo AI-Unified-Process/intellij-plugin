@@ -119,6 +119,20 @@ class SpecToImplementationTest : UnifiedProcessTestBase() {
         assertFalse("got $usages", usages.any { it.startsWith("VetView.java") })
     }
 
+    fun testFindUsagesOfRuleInGermanSpecIncludesCommentMarker() {
+        addCode("View.java", "// UC-010 BR-007: Nur die Administration pflegt die Stammdaten\nclass View {}\n")
+        val german = myFixture.addFileToProject(
+            "docs/UC-010-entschaedigungsarten-pflegen.md",
+            "# Use Case: Entschädigungsarten pflegen\n\n**Use-Case-ID:** UC-010  \n\n## Geschäftsregeln\n\n### BR-007: Nur die Administration pflegt\n",
+        )
+        myFixture.configureFromExistingVirtualFile(german.virtualFile)
+
+        val usages = usagesOf(BusinessRuleSymbol(project, "UC-010", "BR-007"))
+        assertTrue("got $usages", usages.any { it.startsWith("UC-010-entschaedigungsarten-pflegen.md:") })
+        assertTrue("got $usages", "View.java:UC-010 BR-007" in usages)
+        assertEquals(1, targets("Go to implementation of UC-010 BR-007").size)
+    }
+
     fun testFindUsagesStartsOnTheMarker() {
         val code = addCode("VetView.java", "// see UC-002 BR-001: Rows.\nclass VetView {}\n")
         val offset = code.text.indexOf("BR-001")

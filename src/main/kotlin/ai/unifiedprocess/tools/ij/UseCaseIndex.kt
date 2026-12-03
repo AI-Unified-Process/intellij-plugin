@@ -38,10 +38,11 @@ object UseCaseIndex {
     data class ImplementationMarker(val comment: PsiElement, val range: TextRange)
 
     /**
-     * Matches the `**Use Case ID:** UC-XXX` declaration line; shared by every
+     * Matches the `**Use Case ID:** UC-XXX` declaration line, or its German
+     * spelling `**Use-Case-ID:** UC-XXX`; shared by every
      * component that parses spec bodies so the accepted ID shapes stay in sync.
      */
-    val USE_CASE_ID_LINE = Regex("""\*\*Use Case ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)""")
+    val USE_CASE_ID_LINE = Regex("""\*\*Use[ -]Case[ -]ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)""")
 
     /**
      * H1 title that declares the Use Case ID directly, e.g. `# UC-001: Kunde
