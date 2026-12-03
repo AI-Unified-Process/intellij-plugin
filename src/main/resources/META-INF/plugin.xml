@@ -21,6 +21,14 @@
         browser from files bundled with the plugin; nothing is loaded from the network. The toolbar exports the
         diagram as SVG or PNG, and <code>```bpmn</code> fences show as diagrams in the Markdown preview.</p>
 
+        <h3>Open questions editor</h3>
+        <p><code>open_questions.md</code>, the log of open questions about the specification, opens in the open
+        questions editor of the AI Unified Process Studio: a table of the questions with filters for status,
+        blocking, use case, assignee and full text, next to or below a detail editor that records, answers, withdraws,
+        reopens and resolves a question and offers the elements of the specification. The Markdown stays
+        available in its own tab; both edit the same document, and every question you leave untouched keeps its
+        exact text. <b>Tools | Open Questions</b> opens the file.</p>
+
         <h3>Navigation between specs and tests</h3>
         <ul>
             <li>Gutter icon on <code>@UseCase</code> annotation jumps to the matching spec file
@@ -96,11 +104,27 @@
 
         <fileEditorProvider
                 implementation="ai.unifiedprocess.tools.ij.BpmnEditorProvider"/>
+
+        <!-- open_questions.md opens in the open questions editor, next to the Markdown editor. -->
+        <fileEditorProvider
+                implementation="ai.unifiedprocess.tools.ij.OpenQuestionsEditorProvider"/>
     </extensions>
+
+    <actions>
+        <action id="ai.unifiedprocess.tools.ij.OpenQuestions"
+                class="ai.unifiedprocess.tools.ij.OpenQuestionsAction"
+                text="Open Questions"
+                description="Open the open questions of the specification (docs/open_questions.md)">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 
     <projectListeners>
         <!-- *.bpmn files open on the diagram, not on the tab used last. -->
         <listener class="ai.unifiedprocess.tools.ij.BpmnEditorSelector"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+        <!-- open_questions.md opens on the questions, not on the tab used last. -->
+        <listener class="ai.unifiedprocess.tools.ij.OpenQuestionsEditorSelector"
                   topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
     </projectListeners>
 

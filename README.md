@@ -69,6 +69,38 @@ the read-only viewer, click the activity). If several specs match, a chooser ope
 In the Markdown preview, ` ```bpmn ` code fences holding BPMN 2.0 XML are shown as read-only diagrams instead of
 code; a fence that cannot be displayed shows the cause. The Markdown source is not touched.
 
+### Open questions editor
+
+`open_questions.md`, the log of open questions about the specification that the aiup-core skill `open-questions` keeps,
+opens in the open questions editor of the AI Unified Process Studio instead of as raw Markdown:
+
+- a **table** of the questions (ID, Element, Question, Blocking, Status, Raised by, Assigned to), blocking and Open
+  questions first; a click on a column header sorts by it, the third click returns to the default order
+- **filters** for status (Open by default, several or all), blocking, use case (its steps, alternative flows, business
+  rules and the requirements its `**Requirements:**` line links), assignee and a full-text search
+- a **detail editor** for the selected question: question, element, status, blocking, assignee, description and
+  assumption. **New Question** takes the next free `OQ-XXX` id and your Git `user.name` with today's date as
+  *Raised by*
+- **answering** (*Answer*, *Confirm Assumption*): the answer is kept as one paragraph, *Answered by* is set to you
+  and today, the status becomes *Answered* — never *Resolved*, which is set once the answer is in the specification
+- the status changes the skill allows (Open → Withdrawn, Answered → Resolved / Withdrawn / Open, Withdrawn → Open),
+  with the fields each status asks for; reopening asks before it drops the answer and the reason
+- the **element** field offers every use case, step, alternative flow, business rule, requirement, glossary term
+  and entity found in the Markdown files next to `open_questions.md` (normally `docs/`), warns about one the
+  specification does not hold, and **Open** jumps to it
+- the **layout switch** in the toolbar puts the detail editor next to the table or below it; the choice applies to
+  every open questions editor and is remembered
+- invalid input is marked in the field and in the table; an error that was already in the file only shows as a
+  warning until you change that input
+
+The Markdown stays available in the text editor; both edit the same document, and every question you leave
+untouched is written back character for character, so a commit only shows the questions you changed. A file the
+editor cannot read completely (a `## ` heading without an `OQ-` id, a duplicate id, an unknown status) is not
+edited: the editor lists the sections and offers the text editor.
+
+**Tools | Open Questions** opens the file, and offers to create `docs/open_questions.md` from the skill's
+template when there is none.
+
 ### Gutter icons
 
 In Java:

@@ -77,6 +77,20 @@ The plugin's Kotlin sources live in `src/main/kotlin/ai/unifiedprocess/tools/ij/
   context pad entry (a click in the read-only viewer); the page sends `open-use-case:<id>` and the IDE opens the spec. Keep the bpmn-js versions in `bpmn-editor/package.json`
   in line with the studio.
 
+- **Open questions editor** (`OpenQuestionsFileEditor.kt`): `OpenQuestionsEditorProvider` opens files named
+  `open_questions.md` in a JCEF browser, placed before the Markdown editor; `OpenQuestionsEditorSelector` selects it
+  on opening, `OpenQuestionsAction` (Tools menu) finds or creates `docs/open_questions.md`. The page is the open
+  questions editor of the studio (UC-059 / UC-060), shared with the VS Code extension: `bpmn-editor/src/open-questions/`
+  holds `openQuestionsModel.ts` (a copy of the VS Code `src/core/openQuestions.ts`, tested there with vitest),
+  `openQuestionsView.ts` and `editor.css` (copies of the VS Code `webview/` files) and the entry `main.ts`; keep
+  the copies identical. `build.mjs` bundles them into `/bpmn-editor/open-questions.html`. Messages are JSON: the IDE
+  calls `window.aiupOpenQuestions.receive({type: 'init' | 'setText' | 'setFiles', …})`, the page answers through
+  `window.aiupOpenQuestionsSend` with `ready`, `changed {text}`, `open {path, line}` (path is a VFS URL) and
+  `openAsText` and `layout {layout}` (`horizontal` | `vertical`: the toolbar switch; remembered app-wide in
+  `PropertiesComponent` and pushed to every open editor as `setLayout`). `init` carries the layout, the document, read-only, Git's `user.name`, every Markdown file below the folder of
+  the open questions file (refreshed on VFS changes as `setFiles`) and the IDE theme as `--oq-*` CSS variables.
+  Page edits replace the document text in a write command; document edits are pushed back debounced.
+
 - **BPMN Markdown fences** (`BpmnMarkdownPreview.kt`, `bpmn-editor/src/preview.ts`): a
   `MarkdownBrowserPreviewExtension` loads `/bpmn-editor/preview.js` into every Markdown preview. The script hides
   each `pre > code.language-bpmn` and inserts a rendering after it, re-inserting it after every incremental-DOM patch

@@ -48,6 +48,16 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.0</h3>
+            <ul>
+                <li>Open questions editor: <code>open_questions.md</code> opens in the editor of the AI Unified
+                    Process Studio instead of as raw Markdown. A table of the questions with filters for status,
+                    blocking, use case, assignee and full text sits next to (or, with the layout switch, below) a
+                    detail editor that records, answers, withdraws, reopens and resolves a question and offers every
+                    element of the specification. Questions you leave untouched keep their exact text; the
+                    Markdown stays available in its own tab. <b>Tools | Open Questions</b> opens the file or creates
+                    it from the template.</li>
+            </ul>
             <h3>0.14.0</h3>
             <ul>
                 <li>The BPMN editor creates and appends any BPMN element: the palette's "…" entry (N) and the
