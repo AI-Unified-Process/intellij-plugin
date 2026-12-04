@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.15.1"
+version = "0.15.2"
 
 repositories {
     mavenCentral()
@@ -48,6 +48,11 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.2</h3>
+            <ul>
+                <li>Open questions editor: Question, Description and Assumed are text areas that grow with their
+                    text, so the whole text is visible.</li>
+            </ul>
             <h3>0.15.1</h3>
             <ul>
                 <li>Specs that declare their ID with the German label <code>**Use-Case-ID:** UC-XXX</code> are

@@ -614,6 +614,17 @@ export class OpenQuestionsEditor {
       const common = { 'data-field': field, value: question[field], disabled: readOnly, oninput: handler, ...attributes };
       return multiline ? h('textarea', { rows: 4, ...common }) : h('input', { type: 'text', ...common });
     };
+    // a text area that grows with its text, so the whole text is visible
+    const area = (field: 'question' | 'assumed' | 'description', attributes: Attributes = {}): HTMLTextAreaElement => {
+      const control = text(field, true, { 'data-autogrow': true, ...attributes }) as HTMLTextAreaElement;
+      control.addEventListener('input', () => fitToText(control));
+      return control;
+    };
+    const questionArea = area('question', { rows: 2, placeholder: 'The question in one line' });
+    // the question is one line: Enter does not break it
+    questionArea.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
 
     // BR-007: the element with the elements of the specification offered
     const elementList = h(
@@ -685,7 +696,7 @@ export class OpenQuestionsEditor {
       elementList,
       peopleList,
       this.detailHeader(question),
-      field('Question', 'question', text('question', false, { placeholder: 'The question in one line' })),
+      field('Question', 'question', questionArea),
       field('Element', 'element', h('div', { class: 'with-button' }, element, openElement), undefined, h('div', { class: 'hint element-hint' })),
       h(
         'div',
@@ -699,11 +710,12 @@ export class OpenQuestionsEditor {
         field('Raised by', 'raisedBy', h('input', { type: 'text', value: question.raisedBy, disabled: true })),
         field('Assigned to', undefined, assignedTo),
       ),
-      field('Description', undefined, text('description', true, { rows: 6, placeholder: 'What the specification says, the readings seen, why it matters' })),
-      field('Assumed', undefined, text('assumed', true, { rows: 2, placeholder: 'The reading the specification or the code uses until someone answers' })),
+      field('Description', undefined, area('description', { rows: 8, placeholder: 'What the specification says, the readings seen, why it matters' })),
+      field('Assumed', undefined, area('assumed', { rows: 4, placeholder: 'The reading the specification or the code uses until someone answers' })),
       ...statusFields,
       this.answerSection(question),
     );
+    this.detail.querySelectorAll<HTMLTextAreaElement>('textarea[data-autogrow]').forEach(fitToText);
     this.refreshValidation();
     this.refreshElementHint();
   }
@@ -875,6 +887,14 @@ const FIELD_LABELS: Record<FieldKey, string> = {
   resolvedIn: 'Resolved in',
   withdrawn: 'Withdrawn',
 };
+
+/** Grows a text area to its text, never below the height of its rows. */
+function fitToText(area: HTMLTextAreaElement): void {
+  // not laid out yet (a hidden pane): keep the height of its rows
+  if (!area.isConnected || area.scrollHeight === 0) return;
+  area.style.height = 'auto';
+  area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
+}
 
 function field(label: string, key: FieldKey | undefined, control: HTMLElement, help?: string, extra?: HTMLElement): HTMLElement {
   return h(
