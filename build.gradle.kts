@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.15.2"
+version = "0.15.3"
 
 repositories {
     mavenCentral()
@@ -48,6 +48,12 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.3</h3>
+            <ul>
+                <li>Open questions editor: the table columns keep their widths, so a long element no longer
+                    squeezes the other columns; long values end in an ellipsis with the whole text as tooltip.
+                    Drag a column header's edge to resize it, double-click it for the default widths.</li>
+            </ul>
             <h3>0.15.2</h3>
             <ul>
                 <li>Open questions editor: Question, Description and Assumed are text areas that grow with their
