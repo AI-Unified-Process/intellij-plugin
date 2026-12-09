@@ -91,6 +91,41 @@ const COLUMNS: { key: SortColumn; label: string }[] = [
   { key: 'assignedTo', label: 'Assigned to' },
 ];
 
+/**
+ * The column widths in pixels; the question column takes the rest until the user drags a column edge,
+ * then every column keeps its width and the table scrolls sideways when it is wider than the list.
+ */
+const DEFAULT_WIDTHS: Partial<Record<SortColumn, number>> = {
+  id: 80,
+  element: 200,
+  blocking: 80,
+  status: 100,
+  raisedBy: 170,
+  assignedTo: 120,
+};
+const MIN_WIDTH = 40;
+/** The least the question column gets of the default widths: the list scrolls sideways before it gets less. */
+const MIN_QUESTION_WIDTH = 240;
+const WIDTHS_KEY = 'aiup.openQuestions.columnWidths';
+
+function storedWidths(): Partial<Record<SortColumn, number>> | undefined {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(WIDTHS_KEY) ?? 'null');
+    return stored && COLUMNS.every((column) => typeof stored[column.key] === 'number') ? stored : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storeWidths(widths: Partial<Record<SortColumn, number>> | undefined): void {
+  try {
+    if (widths) window.localStorage.setItem(WIDTHS_KEY, JSON.stringify(widths));
+    else window.localStorage.removeItem(WIDTHS_KEY);
+  } catch {
+    // no storage in this page: the widths last as long as the editor
+  }
+}
+
 type Attributes = Record<string, string | boolean | number | undefined | ((event: Event) => void)>;
 
 function h<K extends keyof HTMLElementTagNameMap>(
@@ -120,6 +155,10 @@ export class OpenQuestionsEditor {
   private elements = SpecificationElements.none();
   private filter: Filter = { ...DEFAULT_FILTER, statuses: [...DEFAULT_FILTER.statuses] };
   private sort: { column: SortColumn; ascending: boolean } | undefined;
+  /** Every column's width once the user resized one, else undefined: the defaults. */
+  private columnWidths = storedWidths();
+  /** Set while a column edge is dragged, so the click that ends the drag does not sort. */
+  private resizing = false;
   private selectedId: string | undefined;
   private readOnly = true;
   private layout: Layout = 'horizontal';
@@ -552,6 +591,7 @@ export class OpenQuestionsEditor {
             class: `col-${column.key}`,
             title: 'Sort ascending, descending, or back to the default order',
             onclick: () => {
+              if (this.resizing) return;
               // BR-003: the third click returns to the default order
               if (!sorted) this.sort = { column: column.key, ascending: true };
               else if (this.sort!.ascending) this.sort = { column: column.key, ascending: false };
@@ -559,7 +599,18 @@ export class OpenQuestionsEditor {
               this.renderTable();
             },
           },
-          column.label + arrow,
+          h('span', { class: 'label' }, column.label + arrow),
+          h('span', {
+            class: 'resize-handle',
+            title: 'Drag to resize the column, double-click for the default widths',
+            onmousedown: (event) => this.startResize(event as MouseEvent, column.key),
+            ondblclick: (event) => {
+              event.stopPropagation();
+              this.columnWidths = undefined;
+              storeWidths(undefined);
+              this.renderTable();
+            },
+          }),
         );
       }),
     );
@@ -578,12 +629,16 @@ export class OpenQuestionsEditor {
           onclick: () => this.select(question.id),
         },
         h('td', { class: 'col-id' }, messages.length > 0 ? h('span', { class: 'error-dot' }, '●') : '', question.id),
-        h('td', { class: 'col-element', title: this.elements.display(question.element) }, question.element),
+        h(
+          'td',
+          { class: 'col-element', title: [question.element, this.elements.display(question.element)].filter(Boolean).join('\n') },
+          question.element,
+        ),
         h('td', { class: 'col-question' }, question.question),
         h('td', { class: 'col-blocking' }, question.blocking ? h('span', { class: 'badge blocking' }, 'Yes') : 'No'),
         h('td', { class: 'col-status' }, h('span', { class: `badge status ${question.status.toLowerCase()}` }, question.status)),
-        h('td', { class: 'col-raisedBy' }, question.raisedBy),
-        h('td', { class: 'col-assignedTo' }, question.assignedTo),
+        h('td', { class: 'col-raisedBy', title: question.raisedBy }, question.raisedBy),
+        h('td', { class: 'col-assignedTo', title: question.assignedTo }, question.assignedTo),
       );
     });
     const empty =
@@ -592,7 +647,58 @@ export class OpenQuestionsEditor {
         : rows.length === 0
           ? h('tr', {}, h('td', { class: 'empty', colspan: COLUMNS.length }, 'No question matches the filters.'))
           : undefined;
-    this.table.replaceChildren(h('thead', {}, header), h('tbody', { tabindex: 0 }, ...rows, empty));
+    this.table.replaceChildren(this.columnGroup(), h('thead', {}, header), h('tbody', { tabindex: 0 }, ...rows, empty));
+  }
+
+  /** The column widths: the table lays out by them, not by the length of the cells. */
+  private columnGroup(): HTMLTableColElement {
+    const widths = this.columnWidths ?? DEFAULT_WIDTHS;
+    const fixed = COLUMNS.reduce((sum, column) => sum + (widths[column.key] ?? 0), 0);
+    this.table.style.width = this.columnWidths ? `${fixed}px` : '';
+    this.table.style.minWidth = this.columnWidths ? '' : `${fixed + MIN_QUESTION_WIDTH}px`;
+    return h(
+      'colgroup',
+      {},
+      ...COLUMNS.map((column) => {
+        const col = h('col', { 'data-column': column.key });
+        const width = widths[column.key];
+        if (width !== undefined) col.style.width = `${width}px`;
+        return col;
+      }),
+    );
+  }
+
+  private startResize(event: MouseEvent, key: SortColumn): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    // from now on every column keeps the width it has
+    const headers = Array.from(this.table.querySelectorAll<HTMLTableCellElement>('thead th'));
+    const widths: Partial<Record<SortColumn, number>> = {};
+    COLUMNS.forEach((column, index) => (widths[column.key] = Math.round(headers[index].getBoundingClientRect().width)));
+    this.columnWidths = widths;
+    const columns = this.columnGroup();
+    this.table.querySelector('colgroup')!.replaceWith(columns);
+    const col = columns.querySelector<HTMLTableColElement>(`col[data-column="${key}"]`)!;
+    const startX = event.clientX;
+    const startWidth = widths[key]!;
+    this.resizing = true;
+    document.body.classList.add('resizing-column');
+    const move = (moved: MouseEvent) => {
+      widths[key] = Math.max(MIN_WIDTH, Math.round(startWidth + moved.clientX - startX));
+      col.style.width = `${widths[key]}px`;
+      this.table.style.width = `${COLUMNS.reduce((sum, column) => sum + widths[column.key]!, 0)}px`;
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      document.body.classList.remove('resizing-column');
+      storeWidths(widths);
+      // the click that follows the mouseup must not sort
+      setTimeout(() => (this.resizing = false));
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
   }
 
   private renderDetail(): void {

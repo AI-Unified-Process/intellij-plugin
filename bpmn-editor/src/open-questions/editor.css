@@ -233,6 +233,7 @@ button.secondary {
 
 table.questions {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
@@ -247,12 +248,35 @@ table.questions th {
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+table.questions th .resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  border-right: 1px solid transparent;
+}
+
+table.questions th:hover .resize-handle {
+  border-right-color: var(--oq-border);
+}
+
+body.resizing-column,
+body.resizing-column * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 table.questions td {
   padding: 5px 8px;
   border-bottom: 1px solid var(--oq-border);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 table.questions tbody tr {
@@ -278,14 +302,17 @@ table.questions tr.status-withdrawn {
   white-space: nowrap;
 }
 
-.col-element {
+td.col-element,
+td.col-raisedBy,
+td.col-assignedTo {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .col-raisedBy,
 .col-assignedTo {
   color: var(--oq-muted);
-  white-space: nowrap;
 }
 
 .error-dot {
