@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.15.3"
+version = "0.15.4"
 
 repositories {
     mavenCentral()
@@ -48,6 +48,12 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.4</h3>
+            <ul>
+                <li>Activity diagram: a step that ends the use case ("Use case ends.", "Der Use Case endet.") is no
+                    longer drawn as an activity; its branch leads to the end of the diagram instead of rejoining
+                    the main flow.</li>
+            </ul>
             <h3>0.15.3</h3>
             <ul>
                 <li>Open questions editor: the table columns keep their widths, so a long element no longer
