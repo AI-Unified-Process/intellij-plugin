@@ -42,7 +42,8 @@ The plugin's Kotlin sources live in `src/main/kotlin/ai/unifiedprocess/tools/ij/
   serves Java, Kotlin and every other language with a UAST implementation. It triggers only on the leaf whose text is
   the annotation's short name (e.g. the `UseCase` token in `@UseCase(...)`), per IntelliJ's contract that markers must
   anchor to leaves — and that leaf must have a reference parent, which is what tells the name token apart from a Kotlin
-  string value reading `"UseCase"`. Attributes are read as `UAnnotation` values via `UseCaseIndex`, never as
+  string value reading `"UseCase"`; it must also lie in the annotation's name anchor, so `scenario = UseCase.MAIN` is
+  not marked. Attributes are read as `UAnnotation` values via `UseCaseIndex`, never as
   `PsiLiteralExpression`: the Java model does not cover other languages.
 
 - **`CommentToSpecLineMarkerProvider`** (line marker for every language, registered with `language=""`): links the

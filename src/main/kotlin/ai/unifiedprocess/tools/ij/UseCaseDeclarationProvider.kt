@@ -6,7 +6,7 @@ import com.intellij.model.psi.PsiSymbolDeclarationProvider
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.*
 import org.jetbrains.uast.UAnnotation
-import org.jetbrains.uast.ULiteralExpression
+import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.getParentOfType
 import org.jetbrains.uast.toUElementOfType
 
@@ -68,9 +68,11 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
     }
 
     private fun annotationDeclaration(element: PsiElement): PsiSymbolDeclaration? {
-        val literal = element.toUElementOfType<ULiteralExpression>() ?: return null
-        // Declare on the element that owns the string and no other: the platform offers every
-        // ancestor of the caret, and each language nests its literals differently.
+        // Declare on the element that is the whole string and no other: the platform offers every
+        // ancestor of the caret, and in Kotlin the text between the quotes is an element of its own.
+        // Asking for a ULiteralExpression would find only that inner one.
+        if (element !is PsiLanguageInjectionHost) return null
+        val literal = element.toUElementOfType<UExpression>() ?: return null
         if (literal.sourcePsi !== element) return null
         val value = literal.evaluate() as? String ?: return null
 
@@ -95,7 +97,7 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
      * Which attribute a value was written for, decided by source position rather than by identity:
      * UAST rebuilds its elements per conversion, so the same literal is not the same instance twice.
      */
-    private fun UAnnotation.attributeNameOf(value: ULiteralExpression): String? {
+    private fun UAnnotation.attributeNameOf(value: UExpression): String? {
         val target = value.sourcePsi?.textRange ?: return null
         return attributeValues.firstOrNull { attribute ->
             attribute.expression.sourcePsi?.textRange?.contains(target) == true
