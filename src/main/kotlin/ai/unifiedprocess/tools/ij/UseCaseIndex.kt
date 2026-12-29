@@ -468,7 +468,8 @@ object UseCaseIndex {
             return qualified == ANNOTATION_NAME || qualified.endsWith(".$ANNOTATION_NAME")
         }
         // Unresolved: the annotation type is not on the module's classpath. Reading the name as
-        // written keeps the inspection working in the project that has yet to declare it.
+        // written keeps the inspection working in the project that has yet to declare it. Kotlin's
+        // `@get:UseCase` and `@[UseCase(...)]` are not recognised here; test methods use neither.
         val written = annotation.sourcePsi?.text ?: return false
         return ANNOTATION_REFERENCE.find(written)?.groupValues?.get(1) == ANNOTATION_NAME
     }
@@ -494,6 +495,20 @@ object UseCaseIndex {
         else -> listOf(value)
     }
 
+    /**
+     * The range inside [element], a string as written, that excludes its quotes, or null when it is
+     * not a quoted string (a constant, for example). Covers Java and Kotlin strings, raw ones included.
+     */
+    fun rangeInsideQuotes(element: PsiElement): TextRange? {
+        val text = element.text ?: return null
+        val quote = QUOTE_FORMS.firstOrNull { text.length >= 2 * it.length && text.startsWith(it) && text.endsWith(it) }
+            ?: return null
+        return TextRange(quote.length, text.length - quote.length)
+    }
+
+    // Longest first: a Kotlin raw string starts with the one-character form too.
+    private val QUOTE_FORMS = listOf("\"\"\"", "\"")
+
     private fun findUseCaseAnnotationClass(project: Project): com.intellij.psi.PsiClass? {
         val scope = GlobalSearchScope.allScope(project)
         // Annotation lives in a project-specific package, so we look it up
@@ -503,7 +518,7 @@ object UseCaseIndex {
         return classes.firstOrNull { it.isAnnotationType }
     }
 
-    private fun getStringAttribute(annotation: PsiAnnotation, name: String): String? {
+    fun getStringAttribute(annotation: PsiAnnotation, name: String): String? {
         val value = annotation.findAttributeValue(name) ?: return null
         if (value is PsiLiteralExpression) {
             return value.value as? String

@@ -87,7 +87,7 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
             else -> return null
         }
 
-        val rangeInElement = element.rangeInsideQuotes() ?: return null
+        val rangeInElement = UseCaseIndex.rangeInsideQuotes(element) ?: return null
         return SimpleDeclaration(element, rangeInElement, symbol)
     }
 
@@ -100,14 +100,6 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
         return attributeValues.firstOrNull { attribute ->
             attribute.expression.sourcePsi?.textRange?.contains(target) == true
         }?.name
-    }
-
-    /** The range inside a string literal that excludes its quotes, whichever quoting the language uses. */
-    private fun PsiElement.rangeInsideQuotes(): TextRange? {
-        val text = text ?: return null
-        val quote = QUOTE_FORMS.firstOrNull { text.length >= 2 * it.length && text.startsWith(it) && text.endsWith(it) }
-            ?: return null
-        return TextRange(quote.length, text.length - quote.length)
     }
 
     private fun markdownDeclarations(
@@ -182,9 +174,6 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
     private fun scenarioPrefix(scenario: String): String? = UseCaseIndex.scenarioPrefix(scenario)
 
     private companion object {
-        // Longest first: a Kotlin raw string starts with the one-character form too.
-        val QUOTE_FORMS = listOf("\"\"\"", "\"")
-
         val USE_CASE_ID_LINE = UseCaseIndex.USE_CASE_ID_LINE
         val BR_HEADING = UseCaseIndex.BUSINESS_RULE_SITE
         val ALT_FLOW_HEADING = UseCaseIndex.ALT_FLOW_HEADING

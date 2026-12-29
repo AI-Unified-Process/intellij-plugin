@@ -13,6 +13,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
 import java.util.function.Supplier
+import org.jetbrains.uast.UAnchorOwner
 import org.jetbrains.uast.UAnnotation
 import org.jetbrains.uast.toUElementOfType
 
@@ -69,23 +70,14 @@ class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
         val named = parent ?: return null
         if (named !is PsiReference && named.reference == null) return null
 
-        var candidate: PsiElement? = named
-        repeat(MAX_NAME_DEPTH) {
-            if (candidate == null || candidate is PsiFile) return null
-            val annotation = candidate.toUElementOfType<UAnnotation>()
-            if (annotation != null) {
-                return annotation.takeIf { UseCaseIndex.isUseCaseAnnotation(it) }
-            }
-            candidate = candidate.parent
-        }
-        return null
-    }
-
-    private companion object {
-        // How far above the name token the annotation sits: two levels in Java, five in Kotlin,
-        // whose name is wrapped in a type reference and a constructor callee on the way up. The
-        // cap only stops a runaway walk — the text and reference checks are what select the token.
-        const val MAX_NAME_DEPTH = 10
+        val annotation = generateSequence(named) { it.parent.takeIf { parent -> parent !is PsiFile } }
+            .firstNotNullOfOrNull { it.toUElementOfType<UAnnotation>() }
+            ?: return null
+        // A reference inside the arguments, such as `scenario = UseCase.MAIN`, reads the same but is
+        // not the annotation's name.
+        val name = (annotation as? UAnchorOwner)?.uastAnchor?.sourcePsi ?: return null
+        if (!name.textRange.contains(textRange)) return null
+        return annotation.takeIf { UseCaseIndex.isUseCaseAnnotation(it) }
     }
 }
 

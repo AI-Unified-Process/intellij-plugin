@@ -225,10 +225,9 @@ class UseCaseUsageSearcher : UsageSearcher {
     // The element a value was written as, whatever the language: a Java literal or a Kotlin string
     // template, both of which carry their quotes in the text range.
     private fun PsiElement.asValueUsage(): Usage {
-        val r = textRange
-        // Skip the surrounding quotes.
-        val rangeForUsage = if (r.length >= 2) TextRange(r.startOffset + 1, r.endOffset - 1) else r
-        return PsiUsage.textUsage(containingFile, rangeForUsage)
+        // A constant has no quotes to skip.
+        val range = UseCaseIndex.rangeInsideQuotes(this)?.shiftRight(textRange.startOffset) ?: textRange
+        return PsiUsage.textUsage(containingFile, range)
     }
 
     private fun extractScenarioCode(scenario: String): String? {
