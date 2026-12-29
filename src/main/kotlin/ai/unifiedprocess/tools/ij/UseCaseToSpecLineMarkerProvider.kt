@@ -81,32 +81,33 @@ class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
         return null
     }
 
-    private object SpecTargetRenderer : PsiTargetPresentationRenderer<PsiElement>() {
-        override fun getElementText(element: PsiElement): String {
-            val file = element.containingFile ?: return element.text.orEmpty()
-            return headingTextAt(file, element.textRange.startOffset)
-                ?: file.name
-        }
-
-        override fun getContainerText(element: PsiElement): String? =
-            element.containingFile?.name
-
-        private fun headingTextAt(file: PsiFile, offset: Int): String? {
-            val document = PsiDocumentManager.getInstance(file.project).getDocument(file) ?: return null
-            if (offset < 0 || offset > document.textLength) return null
-            val line = document.getLineNumber(offset)
-            val raw = document.getText(
-                TextRange(document.getLineStartOffset(line), document.getLineEndOffset(line)),
-            )
-            val stripped = raw.trimStart().trimStart('#').trim()
-            return stripped.takeIf { it.isNotEmpty() }
-        }
-    }
-
     private companion object {
         // How far above the name token the annotation sits: two levels in Java, five in Kotlin,
         // whose name is wrapped in a type reference and a constructor callee on the way up. The
         // cap only stops a runaway walk — the text and reference checks are what select the token.
         const val MAX_NAME_DEPTH = 10
+    }
+}
+
+/** Shows a spec target as its heading text, with the spec file name as the container. */
+internal object SpecTargetRenderer : PsiTargetPresentationRenderer<PsiElement>() {
+    override fun getElementText(element: PsiElement): String {
+        val file = element.containingFile ?: return element.text.orEmpty()
+        return headingTextAt(file, element.textRange.startOffset)
+            ?: file.name
+    }
+
+    override fun getContainerText(element: PsiElement): String? =
+        element.containingFile?.name
+
+    private fun headingTextAt(file: PsiFile, offset: Int): String? {
+        val document = PsiDocumentManager.getInstance(file.project).getDocument(file) ?: return null
+        if (offset < 0 || offset > document.textLength) return null
+        val line = document.getLineNumber(offset)
+        val raw = document.getText(
+            TextRange(document.getLineStartOffset(line), document.getLineEndOffset(line)),
+        )
+        val stripped = raw.trimStart().trimStart('#').trim()
+        return stripped.takeIf { it.isNotEmpty() }
     }
 }

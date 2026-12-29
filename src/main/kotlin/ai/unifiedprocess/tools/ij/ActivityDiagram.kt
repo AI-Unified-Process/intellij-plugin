@@ -4,7 +4,8 @@ package ai.unifiedprocess.tools.ij
  * Generates the PlantUML activity diagram of a Use Case spec from its Main Success
  * Scenario and Alternative Flows: the main scenario is the numbered spine, every
  * alternative flow branches at the step its trigger references and rejoins the flow
- * after its own steps.
+ * after its own steps; a step that ends the use case (`Use case ends.`,
+ * `Der Use Case endet.`) leads to the final node instead of being an activity.
  *
  * This is a Kotlin port of the AI Unified Process Studio's `ActivityDiagram` generator, fed by a
  * lenient Markdown reader instead of the Studio's strict parser — the preview should
@@ -58,6 +59,20 @@ object ActivityDiagram {
      */
     private val STEP_REFERENCE = Regex("""([SB]?UC-\d+\s+)?(?:Schritt|Step|schritt|step)\s+(\d+)""")
 
+    /**
+     * A step that terminates the use case, e.g. `Use case ends.`, `Der Use Case endet
+     * ohne Commit.` or `Anwendungsfall endet.`; a step that only may end it
+     * (`… fortgesetzt oder endet.`) starts differently and stays an activity.
+     */
+    private val USE_CASE_ENDS =
+        Regex(
+            """^[\s*_]*(?:(?:der|the)\s+)?(?:use\s*case|anwendungsfall)\s+(?:ends|endet)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    /** Whether the step ends the use case, so the diagram leads to the final node. */
+    fun endsUseCase(step: String): Boolean = USE_CASE_ENDS.containsMatchIn(step)
+
     private const val TRIGGER_FIELD = "**Trigger:**"
 
     private const val FLOW_FIELD = "**Flow:**"
@@ -94,9 +109,17 @@ object ActivityDiagram {
         val flowsByStep = flowsByStep(scenario)
         val builder = StringBuilder("@startuml\nstart\n")
         for (stepIndex in scenario.mainSteps.indices) {
-            builder.append(':').append(label("${stepIndex + 1}. ${scenario.mainSteps[stepIndex]}")).append(";\n")
+            val step = scenario.mainSteps[stepIndex]
+            val ends = endsUseCase(step)
+            if (!ends) {
+                builder.append(':').append(label("${stepIndex + 1}. $step")).append(";\n")
+            }
             for (flow in flowsByStep[stepIndex]) {
                 appendBranch(builder, scenario, flow)
+            }
+            if (ends) {
+                // the main flow ends here
+                break
             }
         }
         builder.append("stop\n@enduml\n")
@@ -223,9 +246,13 @@ object ActivityDiagram {
         builder.append("if (").append(label("$flowLabel: $condition")).append(") then (").append(flowLabel)
             .append(")\n")
         for (stepIndex in flow.steps.indices) {
-            builder.append("  :")
-                .append(label("$flowLabel.${stepIndex + 1} ${flow.steps[stepIndex]}"))
-                .append(";\n")
+            val step = flow.steps[stepIndex]
+            if (endsUseCase(step)) {
+                // the branch leads to the end of the use case instead of rejoining the flow
+                builder.append("  stop\n")
+                break
+            }
+            builder.append("  :").append(label("$flowLabel.${stepIndex + 1} $step")).append(";\n")
         }
         builder.append("endif\n")
     }

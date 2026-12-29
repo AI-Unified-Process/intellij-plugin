@@ -2,10 +2,11 @@ plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.3.21"
     id("org.jetbrains.intellij.platform") version "2.15.0"
+    id("com.github.node-gradle.node") version "7.1.0"
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.8.1"
+version = "0.15.4"
 
 repositories {
     mavenCentral()
@@ -50,6 +51,89 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.15.4</h3>
+            <ul>
+                <li>Activity diagram: a step that ends the use case ("Use case ends.", "Der Use Case endet.") is no
+                    longer drawn as an activity; its branch leads to the end of the diagram instead of rejoining
+                    the main flow.</li>
+            </ul>
+            <h3>0.15.3</h3>
+            <ul>
+                <li>Open questions editor: the table columns keep their widths, so a long element no longer
+                    squeezes the other columns; long values end in an ellipsis with the whole text as tooltip.
+                    Drag a column header's edge to resize it, double-click it for the default widths.</li>
+            </ul>
+            <h3>0.15.2</h3>
+            <ul>
+                <li>Open questions editor: Question, Description and Assumed are text areas that grow with their
+                    text, so the whole text is visible.</li>
+            </ul>
+            <h3>0.15.1</h3>
+            <ul>
+                <li>Specs that declare their ID with the German label <code>**Use-Case-ID:** UC-XXX</code> are
+                    recognised: navigation and Find Usages between code markers, tests and the rules, flows and
+                    scenarios of such a spec work again.</li>
+            </ul>
+            <h3>0.15.0</h3>
+            <ul>
+                <li>Open questions editor: <code>open_questions.md</code> opens in the editor of the AI Unified
+                    Process Studio instead of as raw Markdown. A table of the questions with filters for status,
+                    blocking, use case, assignee and full text sits next to (or, with the layout switch, below) a
+                    detail editor that records, answers, withdraws, reopens and resolves a question and offers every
+                    element of the specification. Questions you leave untouched keep their exact text; the
+                    Markdown stays available in its own tab. <b>Tools | Open Questions</b> opens the file or creates
+                    it from the template.</li>
+            </ul>
+            <h3>0.14.0</h3>
+            <ul>
+                <li>The BPMN editor creates and appends any BPMN element: the palette's "…" entry (N) and the
+                    context pad's "Append element" (A) open a searchable menu with every element, such as user,
+                    service and script tasks, typed events and subprocesses — as in the AI Unified Process Studio.</li>
+            </ul>
+            <h3>0.13.1</h3>
+            <ul>
+                <li>Business rules are <code>BR-NNN</code> in every specification language; the German
+                    <code>GR-NNN</code> prefix is no longer recognised.</li>
+            </ul>
+            <h3>0.13.0</h3>
+            <ul>
+                <li>Use Case markers in code comments (<code>// UC-002 BR-001: …</code>) link to the spec with a
+                    gutter icon, in every language. Spec lines get a second icon back to the markers, and Find
+                    Usages covers them in both directions.</li>
+            </ul>
+            <h3>0.12.0</h3>
+            <ul>
+                <li>BPMN editor: collapse the properties panel from the editor toolbar to give the diagram more
+                    space.</li>
+            </ul>
+            <h3>0.11.0</h3>
+            <ul>
+                <li>BPMN editor: Zoom In, Zoom Out and Fit Diagram in the editor toolbar.</li>
+            </ul>
+            <h3>0.10.0</h3>
+            <ul>
+                <li>BPMN editor: an activity named after a use case (<code>UC-004 Find Owners</code>) opens its
+                    specification from the new "Open use case" entry of its context pad, or by a click in the
+                    read-only viewer.</li>
+            </ul>
+            <h3>0.9.1</h3>
+            <ul>
+                <li>BPMN files open on the Diagram tab instead of the tab used last.</li>
+                <li>Fixed "Failed to execute 'scale' on 'SVGMatrix'" when a BPMN file was opened with the
+                    Text tab selected: the diagram is now fitted once its tab is shown.</li>
+            </ul>
+            <h3>0.9.0</h3>
+            <ul>
+                <li>BPMN editor: <code>*.bpmn</code> process models open in the bpmn-js modeler of the
+                    AI Unified Process Studio — palette, canvas, and properties panel — with the XML still
+                    available in the Text tab. Both tabs edit the same document, so diagram edits are
+                    regular, undoable file changes; read-only files open in a view-only diagram. The editor
+                    runs in the IDE's embedded browser (JCEF) from files bundled with the plugin — nothing is
+                    loaded from the network.</li>
+                <li>Export the diagram, unsaved edits included, as SVG or PNG from the editor toolbar.</li>
+                <li><code>```bpmn</code> fences in Markdown are shown as read-only BPMN diagrams in the
+                    Markdown preview.</li>
+            </ul>
             <h3>0.8.1</h3>
             <ul>
                 <li>Use the full "AI Unified Process" name everywhere instead of the standalone "AIUP"
@@ -169,6 +253,29 @@ kotlin {
         // defaults) even though the source never references them.
         jvmDefault = org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY
     }
+}
+
+// The BPMN editor is the bpmn-js modeler of the AI Unified Process Studio, bundled by esbuild
+// into one self-contained HTML page that the plugin loads into the IDE's embedded browser.
+node {
+    download = true
+    version = "24.21.0"
+    nodeProjectDir = file("bpmn-editor")
+    npmInstallCommand = "ci"
+}
+
+val bpmnEditorOutput = layout.buildDirectory.dir("generated/bpmn-editor")
+
+val buildBpmnEditor by tasks.registering(com.github.gradle.node.npm.task.NpmTask::class) {
+    dependsOn(tasks.npmInstall)
+    args = listOf("run", "build", "--", bpmnEditorOutput.get().file("bpmn-editor/editor.html").asFile.absolutePath)
+    inputs.dir("bpmn-editor/src")
+    inputs.files("bpmn-editor/build.mjs", "bpmn-editor/package.json", "bpmn-editor/package-lock.json")
+    outputs.dir(bpmnEditorOutput)
+}
+
+sourceSets.main {
+    resources.srcDir(buildBpmnEditor)
 }
 
 tasks {

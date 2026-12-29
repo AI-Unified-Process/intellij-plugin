@@ -156,6 +156,18 @@ class UseCaseIndexTest : UnifiedProcessTestBase() {
         assertFalse(UseCaseIndex.isSpecFileName("RUC-001-not-a-spec"))
     }
 
+    fun testActivityUseCaseRefReadsTheLeadingId() {
+        fun ref(name: String) = UseCaseIndex.ACTIVITY_USE_CASE_REF.find(name)?.groupValues?.get(1)
+
+        assertEquals("UC-004", ref("UC-004 Find Owners by Last Name"))
+        assertEquals("UC-001", ref("UC-001: Kunde suchen"))
+        assertEquals("SUC-002", ref(" SUC-002 View Owners"))
+        assertEquals("BUC-001", ref("BUC-001"))
+
+        assertNull(ref("Find Owners (UC-004)"))
+        assertNull(ref("RUC-001 Not a use case"))
+    }
+
     fun testFindSpecFilesReturnsEmptyWhenNoMatch() {
         myFixture.addFileToProject("docs/UC-001-greeting.md", "# Greeting\n")
 
@@ -169,6 +181,15 @@ class UseCaseIndexTest : UnifiedProcessTestBase() {
         )
 
         assertEquals("UC-007", UseCaseIndex.extractUseCaseId(spec.virtualFile))
+    }
+
+    fun testExtractUseCaseIdReadsGermanBodyMarker() {
+        val spec = myFixture.addFileToProject(
+            "docs/UC-010-entschaedigungsarten-pflegen.md",
+            "# Use Case: Entschädigungsarten pflegen\n\n**Use-Case-ID:** UC-010  \n",
+        )
+
+        assertEquals("UC-010", UseCaseIndex.extractUseCaseId(spec.virtualFile))
     }
 
     fun testExtractUseCaseIdReturnsNullWithoutMarker() {
@@ -390,12 +411,12 @@ class UseCaseIndexTest : UnifiedProcessTestBase() {
 
             ## Geschäftsregeln
 
-            - **GR-001:** Inaktive Kunden werden standardmässig nicht angezeigt.
-            - **GR-002:** Die Suche ist case-insensitive
+            - **BR-001:** Inaktive Kunden werden standardmässig nicht angezeigt.
+            - **BR-002:** Die Suche ist case-insensitive
             """.trimIndent(),
         )
 
-        val leaf = UseCaseIndex.findBusinessRuleLeaf(project, "UC-001", "GR-002")
+        val leaf = UseCaseIndex.findBusinessRuleLeaf(project, "UC-001", "BR-002")
         assertNotNull(leaf)
     }
 

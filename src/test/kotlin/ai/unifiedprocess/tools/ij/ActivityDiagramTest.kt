@@ -136,7 +136,7 @@ class ActivityDiagramTest {
 
         val step4 = source.indexOf(":4. Das System zeigt die Details des Kunden an;")
         val branch4a = source.indexOf("if (4a: Auftrag öffnen) then (4a)")
-        val stop = source.indexOf("stop")
+        val stop = source.lastIndexOf("stop\n@enduml")
         assertTrue("4a must branch after step 4", step4 in 0 until branch4a && branch4a < stop)
     }
 
@@ -157,8 +157,43 @@ class ActivityDiagramTest {
         // the UC-012 reference is not a step of this use case, so A2 branches at the end
         val step3 = source.indexOf(":3. Benutzer speichert")
         val branch = source.indexOf("if (A2:")
-        val stop = source.indexOf("stop")
+        val stop = source.lastIndexOf("stop\n@enduml")
         assertTrue("A2 must branch after the last step", step3 < branch && branch < stop)
+    }
+
+    @Test
+    fun generateLeadsFlowThatEndsTheUseCaseToTheFinalNode() {
+        val source = ActivityDiagram.generate(ActivityDiagram.parse(spec))
+
+        assertTrue(!source.contains("endet"))
+        assertTrue(
+            source.contains(
+                "if (A1: Das Markdown ist nicht lesbar [Schritt 2]) then (A1)\n" +
+                    "  :A1.1 System zeigt eine Fehlermeldung.;\n" +
+                    "  stop\n" +
+                    "endif\n",
+            ),
+        )
+    }
+
+    @Test
+    fun generateEndsMainFlowAtStepThatEndsTheUseCase() {
+        val source = ActivityDiagram.generate(
+            ActivityDiagram.parse("## Main Success Scenario\n\n1. System speichert.\n2. Use case ends.\n"),
+        )
+
+        assertEquals("@startuml\nstart\n:1. System speichert.;\nstop\n@enduml\n", source)
+    }
+
+    @Test
+    fun endsUseCaseRecognisesOnlyTheEndOfTheUseCase() {
+        assertTrue(ActivityDiagram.endsUseCase("Use case ends."))
+        assertTrue(ActivityDiagram.endsUseCase("Der Use Case endet."))
+        assertTrue(ActivityDiagram.endsUseCase("Use Case endet ohne Commit."))
+        assertTrue(ActivityDiagram.endsUseCase("**Use case ends.**"))
+        assertTrue(!ActivityDiagram.endsUseCase("Der Use Case wird bei Schritt 3 fortgesetzt oder endet."))
+        assertTrue(!ActivityDiagram.endsUseCase("System meldet, dass der Use Case endet."))
+        assertTrue(!ActivityDiagram.endsUseCase("Use case continues at step 2."))
     }
 
     @Test
