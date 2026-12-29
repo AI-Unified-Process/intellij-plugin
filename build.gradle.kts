@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.15.4"
+version = "0.16.0"
 
 repositories {
     mavenCentral()
@@ -51,6 +51,12 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>0.16.0</h3>
+            <ul>
+                <li><code>@UseCase</code> works in Kotlin tests as it does in Java: gutter icons in both directions,
+                    Find Usages and the check for a missing spec file. The annotation itself may be declared in Java
+                    or Kotlin.</li>
+            </ul>
             <h3>0.15.4</h3>
             <ul>
                 <li>Activity diagram: a step that ends the use case ("Use case ends.", "Der Use Case endet.") is no
