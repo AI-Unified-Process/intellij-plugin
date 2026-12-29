@@ -9,7 +9,6 @@ import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.util.PsiTreeUtil
 import java.util.function.Supplier
@@ -157,7 +156,7 @@ class SpecToUseCaseLineMarkerProvider : LineMarkerProvider {
         return null
     }
 
-    private object TestMethodRenderer : PsiTargetPresentationRenderer<PsiElement>() {
+    internal object TestMethodRenderer : PsiTargetPresentationRenderer<PsiElement>() {
         override fun getElementText(element: PsiElement): String {
             val method = element as? PsiMethod ?: return super.getElementText(element)
             val scenario = readScenarioAttribute(method)
@@ -172,11 +171,7 @@ class SpecToUseCaseLineMarkerProvider : LineMarkerProvider {
             for (annotation in annotations) {
                 val qn = annotation.qualifiedName ?: continue
                 if (qn != "UseCase" && !qn.endsWith(".UseCase")) continue
-                val value = annotation.findAttributeValue("scenario") ?: return null
-                return when (value) {
-                    is PsiLiteralExpression -> value.value as? String
-                    else -> value.text?.trim('"')
-                }
+                return UseCaseIndex.getStringAttribute(annotation, "scenario")
             }
             return null
         }

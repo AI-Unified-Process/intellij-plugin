@@ -2,14 +2,8 @@ package ai.unifiedprocess.tools.ij
 
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.codeInsight.navigation.NavigationGutterIconRenderer
-import com.intellij.find.usages.api.PsiUsage
-import com.intellij.find.usages.api.UsageSearchParameters
-import com.intellij.find.usages.api.SearchTarget
 import com.intellij.model.psi.PsiSymbolDeclaration
-import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
-import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.SearchScope
 import com.intellij.testFramework.PsiTestUtil
 
 /** Spec to implementation: the gutter icon in Markdown and Find Usages over code comments. */
@@ -158,21 +152,5 @@ class SpecToImplementationTest : UnifiedProcessTestBase() {
             ?: throw AssertionError("expected gutter '$tooltip', got ${gutters.tooltips()}")
         val renderer = gutter as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
         return (renderer.lineMarkerInfo.navigationHandler as NavigationGutterIconRenderer).targetElements
-    }
-
-    private fun usagesOf(symbol: UseCaseRelatedSymbol): List<String> {
-        val testProject = project
-        val parameters = object : UsageSearchParameters {
-            override val target: SearchTarget = symbol
-            override val searchScope: SearchScope = GlobalSearchScope.projectScope(testProject)
-            override fun areValid(): Boolean = true
-            override fun getProject(): Project = testProject
-        }
-        return UseCaseUsageSearcher().collectSearchRequests(parameters)
-            .flatMap { it.findAll() }
-            .map { usage ->
-                val psiUsage = usage as PsiUsage
-                "${psiUsage.file.name}:${psiUsage.file.text.substring(psiUsage.range.startOffset, psiUsage.range.endOffset)}"
-            }
     }
 }

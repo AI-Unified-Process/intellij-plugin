@@ -7,41 +7,31 @@ import com.intellij.codeInsight.navigation.impl.PsiTargetPresentationRenderer
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.util.TextRange
-import com.intellij.psi.PsiAnnotation
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiIdentifier
-import com.intellij.psi.PsiJavaCodeReferenceElement
-import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiReference
 import java.util.function.Supplier
+import org.jetbrains.uast.UAnchorOwner
+import org.jetbrains.uast.UAnnotation
+import org.jetbrains.uast.toUElementOfType
 
 /**
  * Adds a gutter icon next to `@UseCase` annotations on test methods.
  * Clicking it navigates to the matching Markdown spec file.
  *
- * The marker is placed on a leaf element (the annotation name identifier)
- * to comply with IntelliJ's LineMarkerProvider contract.
+ * Registered for the UAST meta-language rather than for Java, so one code path serves every
+ * language with a UAST implementation — a Kotlin test carries the same annotation and gets the
+ * same icon. The marker is placed on a leaf element (the annotation name token) to comply with
+ * IntelliJ's LineMarkerProvider contract.
  */
 class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
 
     override fun getLineMarkerInfo(element: PsiElement): LineMarkerInfo<*>? {
-        // Only react on the leaf identifier of an annotation reference,
-        // e.g. the "UseCase" token inside `@UseCase(...)`.
-        if (element !is PsiIdentifier) return null
+        val annotation = element.useCaseAnnotationAtName() ?: return null
 
-        val refElement = element.parent as? PsiJavaCodeReferenceElement ?: return null
-        val annotation = refElement.parent as? PsiAnnotation ?: return null
-
-        if (annotation.qualifiedName?.endsWith(".UseCase") != true &&
-            annotation.qualifiedName != "UseCase") {
-            return null
-        }
-
-        val idValue = annotation.findAttributeValue("id") as? PsiLiteralExpression ?: return null
-        val useCaseId = idValue.value as? String ?: return null
-
+        val useCaseId = UseCaseIndex.attributeString(annotation, "id") ?: return null
         val project = element.project
 
         // Prefer specific lines in the spec (scenario heading + BR headings).
@@ -64,6 +54,30 @@ class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
             .setAlignment(GutterIconRenderer.Alignment.LEFT)
 
         return builder.createLineMarkerInfo(element)
+    }
+
+    /**
+     * The `@UseCase` annotation this leaf names, or null for any other leaf.
+     *
+     * Anchoring on the name token is what keeps the marker to one per annotation: the short name
+     * appears exactly once at each site, in every language. Requiring the token's parent to be a
+     * reference rules out a string argument that happens to read the same — in Kotlin the contents
+     * of `"UseCase"` are a leaf whose text matches too.
+     */
+    private fun PsiElement.useCaseAnnotationAtName(): UAnnotation? {
+        if (firstChild != null) return null
+        if (text != UseCaseIndex.ANNOTATION_NAME) return null
+        val named = parent ?: return null
+        if (named !is PsiReference && named.reference == null) return null
+
+        val annotation = generateSequence(named) { it.parent.takeIf { parent -> parent !is PsiFile } }
+            .firstNotNullOfOrNull { it.toUElementOfType<UAnnotation>() }
+            ?: return null
+        // A reference inside the arguments, such as `scenario = UseCase.MAIN`, reads the same but is
+        // not the annotation's name.
+        val name = (annotation as? UAnchorOwner)?.uastAnchor?.sourcePsi ?: return null
+        if (!name.textRange.contains(textRange)) return null
+        return annotation.takeIf { UseCaseIndex.isUseCaseAnnotation(it) }
     }
 }
 

@@ -1,6 +1,12 @@
 package ai.unifiedprocess.tools.ij
 
 import com.intellij.codeInsight.daemon.GutterMark
+import com.intellij.find.usages.api.PsiUsage
+import com.intellij.find.usages.api.SearchTarget
+import com.intellij.find.usages.api.UsageSearchParameters
+import com.intellij.openapi.project.Project
+import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.SearchScope
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -46,5 +52,22 @@ abstract class UnifiedProcessTestBase : BasePlatformTestCase() {
             }
             """.trimIndent()
         myFixture.addFileToProject("${pkgPath}UseCase.java", source)
+    }
+
+    /** Find Usages of [symbol], each as `file name:text in the usage range`. */
+    protected fun usagesOf(symbol: UseCaseRelatedSymbol): List<String> {
+        val testProject = project
+        val parameters = object : UsageSearchParameters {
+            override val target: SearchTarget = symbol
+            override val searchScope: SearchScope = GlobalSearchScope.projectScope(testProject)
+            override fun areValid(): Boolean = true
+            override fun getProject(): Project = testProject
+        }
+        return UseCaseUsageSearcher().collectSearchRequests(parameters)
+            .flatMap { it.findAll() }
+            .map { usage ->
+                val psiUsage = usage as PsiUsage
+                "${psiUsage.file.name}:${psiUsage.file.text.substring(psiUsage.range.startOffset, psiUsage.range.endOffset)}"
+            }
     }
 }
