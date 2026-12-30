@@ -11,11 +11,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
-import com.intellij.psi.PsiReference
 import java.util.function.Supplier
-import org.jetbrains.uast.UAnchorOwner
-import org.jetbrains.uast.UAnnotation
-import org.jetbrains.uast.toUElementOfType
 
 /**
  * Adds a gutter icon next to `@UseCase` annotations on test methods.
@@ -29,7 +25,7 @@ import org.jetbrains.uast.toUElementOfType
 class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
 
     override fun getLineMarkerInfo(element: PsiElement): LineMarkerInfo<*>? {
-        val annotation = element.useCaseAnnotationAtName() ?: return null
+        val annotation = UseCaseIndex.annotationAtName(element, UseCaseIndex.ANNOTATION_NAME) ?: return null
 
         val useCaseId = UseCaseIndex.attributeString(annotation, "id") ?: return null
         val project = element.project
@@ -54,30 +50,6 @@ class UseCaseToSpecLineMarkerProvider : LineMarkerProvider {
             .setAlignment(GutterIconRenderer.Alignment.LEFT)
 
         return builder.createLineMarkerInfo(element)
-    }
-
-    /**
-     * The `@UseCase` annotation this leaf names, or null for any other leaf.
-     *
-     * Anchoring on the name token is what keeps the marker to one per annotation: the short name
-     * appears exactly once at each site, in every language. Requiring the token's parent to be a
-     * reference rules out a string argument that happens to read the same — in Kotlin the contents
-     * of `"UseCase"` are a leaf whose text matches too.
-     */
-    private fun PsiElement.useCaseAnnotationAtName(): UAnnotation? {
-        if (firstChild != null) return null
-        if (text != UseCaseIndex.ANNOTATION_NAME) return null
-        val named = parent ?: return null
-        if (named !is PsiReference && named.reference == null) return null
-
-        val annotation = generateSequence(named) { it.parent.takeIf { parent -> parent !is PsiFile } }
-            .firstNotNullOfOrNull { it.toUElementOfType<UAnnotation>() }
-            ?: return null
-        // A reference inside the arguments, such as `scenario = UseCase.MAIN`, reads the same but is
-        // not the annotation's name.
-        val name = (annotation as? UAnchorOwner)?.uastAnchor?.sourcePsi ?: return null
-        if (!name.textRange.contains(textRange)) return null
-        return annotation.takeIf { UseCaseIndex.isUseCaseAnnotation(it) }
     }
 }
 

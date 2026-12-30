@@ -12,6 +12,7 @@ import com.intellij.psi.search.UsageSearchContext
 import com.intellij.psi.search.searches.AnnotatedElementsSearch
 import com.intellij.psi.util.PsiTreeUtil
 import java.util.concurrent.ConcurrentLinkedQueue
+import org.jetbrains.uast.UAnchorOwner
 import org.jetbrains.uast.UAnnotation
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UExpression
@@ -462,16 +463,43 @@ object UseCaseIndex {
      * [findUseCaseAnnotationClass] uses — so `@UseCase` is understood wherever it is declared, in
      * any language with a UAST implementation.
      */
-    fun isUseCaseAnnotation(annotation: UAnnotation): Boolean {
+    fun isUseCaseAnnotation(annotation: UAnnotation): Boolean = hasShortName(annotation, ANNOTATION_NAME)
+
+    /** True if the annotation is called [shortName], whatever package declares it. */
+    fun hasShortName(annotation: UAnnotation, shortName: String): Boolean {
         val qualified = annotation.qualifiedName
         if (qualified != null) {
-            return qualified == ANNOTATION_NAME || qualified.endsWith(".$ANNOTATION_NAME")
+            return qualified == shortName || qualified.endsWith(".$shortName")
         }
         // Unresolved: the annotation type is not on the module's classpath. Reading the name as
         // written keeps the inspection working in the project that has yet to declare it. Kotlin's
         // `@get:UseCase` and `@[UseCase(...)]` are not recognised here; test methods use neither.
         val written = annotation.sourcePsi?.text ?: return false
-        return ANNOTATION_REFERENCE.find(written)?.groupValues?.get(1) == ANNOTATION_NAME
+        return ANNOTATION_REFERENCE.find(written)?.groupValues?.get(1) == shortName
+    }
+
+    /**
+     * The annotation called [shortName] whose name this leaf is, or null for any other leaf.
+     *
+     * Anchoring on the name token is what keeps a marker to one per annotation: the short name
+     * appears exactly once at each site, in every language. Requiring the token's parent to be a
+     * reference rules out a string argument that happens to read the same — in Kotlin the contents
+     * of `"UseCase"` are a leaf whose text matches too.
+     */
+    fun annotationAtName(leaf: PsiElement, shortName: String): UAnnotation? {
+        if (leaf.firstChild != null) return null
+        if (leaf.text != shortName) return null
+        val named = leaf.parent ?: return null
+        if (named !is PsiReference && named.reference == null) return null
+
+        val annotation = generateSequence(named) { it.parent.takeIf { parent -> parent !is PsiFile } }
+            .firstNotNullOfOrNull { it.toUElementOfType<UAnnotation>() }
+            ?: return null
+        // A reference inside the arguments, such as `scenario = UseCase.MAIN`, reads the same but is
+        // not the annotation's name.
+        val name = (annotation as? UAnchorOwner)?.uastAnchor?.sourcePsi ?: return null
+        if (!name.textRange.contains(leaf.textRange)) return null
+        return annotation.takeIf { hasShortName(it, shortName) }
     }
 
     /** Value of a single-string attribute (`id`, `scenario`), or null when it is absent. */

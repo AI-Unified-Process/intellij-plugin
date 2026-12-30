@@ -39,6 +39,18 @@ annotation class UseCase(
 )
 ```
 
+Architecture tests link to architecture decision records (ADRs) through an annotation named `ArchitectureDecision`,
+which the aiup-core skill `/architecture-test` creates in this shape. It is also looked up by short name:
+
+```java
+@Target({ElementType.TYPE, ElementType.FIELD, ElementType.METHOD})
+@Retention(RetentionPolicy.RUNTIME)
+@Documented
+public @interface ArchitectureDecision {
+    String[] value();
+}
+```
+
 When the plugin opens a project that contains Markdown Use Case specs but no `UseCase` annotation type, it shows a
 one-time balloon notification with a **Create `UseCase.java`** action: pick a source root and the file is scaffolded for
 you.
@@ -151,6 +163,12 @@ sources excluded, they link through `@UseCase`):
 * `**Use Case ID:** UC-XXX` — or the H1 title `# UC-XXX: …` when the spec has no such line — jumps to every marker
   of the Use Case.
 
+Between architecture tests and ADRs:
+
+* `@ArchitectureDecision("ADR-XXX")` jumps to that ADR. The annotation may sit on a field, as ArchUnit rules usually
+  are, on a method or on a class, and may name several ADRs (`{"ADR-003", "ADR-007"}`), which offers a chooser.
+* The H1 title of an ADR jumps to the architecture tests that carry its ID.
+
 ### Find Usages (Alt+F7)
 
 Find Usages is wired in both directions, mirroring the gutter icons:
@@ -160,6 +178,8 @@ Find Usages is wired in both directions, mirroring the gutter icons:
 * On `**Use Case ID:** UC-XXX`, the H1 title, `## Main Success Scenario`, `### A1: ...`, and `### BR-XXX` lines —
   finds the corresponding test methods or test classes, and the Use Case markers in code comments.
 * On a marker in a code comment (`// UC-XXX BR-YYY: …`) — finds the spec line, the tests, and the other markers.
+* On an ID inside `@ArchitectureDecision(...)` or on the H1 title of an ADR — finds the ADR and all its architecture
+  tests.
 
 ### Inspection
 
@@ -206,7 +226,10 @@ matched three ways:
 * **By body line** — a `**Use Case ID:** UC-XXX` declaration anywhere in the file.
 * **By title** — an H1 starting with the ID, e.g. `# UC-001: Kunde suchen` (used when no body line exists).
 
-See [Setup](#setup) above for the matching annotation shape.
+An ADR is a Markdown file with its ID at the start of the file name (`ADR-003-views-call-services.md`) or, when the name
+has none, of the H1 title (`# ADR-003: Views call services`).
+
+See [Setup](#setup) above for the matching annotation shapes.
 
 ## Build
 

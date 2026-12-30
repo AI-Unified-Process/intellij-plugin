@@ -70,23 +70,6 @@ class UseCaseUsageSearcher : UsageSearcher {
             .map { PsiUsage.textUsage(it.comment.containingFile, it.range) }
     }
 
-    /**
-     * Runs the search and downstream consumer (which converts each `Usage`
-     * into a `UsageInfo` via smart-pointer creation) inside a single read
-     * action. The eager `runReadAction` in `collectSearchRequests` is not
-     * enough — the framework iterates the returned query later on a pooled
-     * thread without read access, and `PsiUsage2UsageInfo.<init>` then needs
-     * one to build smart pointers.
-     */
-    private class ReadActionUsageQuery(
-        private val supplier: () -> List<Usage>,
-    ) : AbstractQuery<Usage>() {
-        override fun processResults(consumer: Processor<in Usage>): Boolean =
-            ReadAction.computeBlocking<Boolean, RuntimeException> {
-                supplier().all(consumer::process)
-            }
-    }
-
     private fun annotationUsages(project: Project, target: UseCaseRelatedSymbol): List<Usage> {
         val annotationClass = findUseCaseAnnotationClass(project) ?: return emptyList()
         val annotated = AnnotatedElementsSearch
@@ -250,4 +233,21 @@ class UseCaseUsageSearcher : UsageSearcher {
         val MAIN_SCENARIO_PHRASES = UseCaseIndex.MAIN_SCENARIO_LABELS
         val TITLE_HEADING = Regex("""^# \S""")
     }
+}
+
+/**
+ * Runs the search and downstream consumer (which converts each `Usage`
+ * into a `UsageInfo` via smart-pointer creation) inside a single read
+ * action. The eager `runReadAction` in `collectSearchRequests` is not
+ * enough — the framework iterates the returned query later on a pooled
+ * thread without read access, and `PsiUsage2UsageInfo.<init>` then needs
+ * one to build smart pointers.
+ */
+internal class ReadActionUsageQuery(
+    private val supplier: () -> List<Usage>,
+) : AbstractQuery<Usage>() {
+    override fun processResults(consumer: Processor<in Usage>): Boolean =
+        ReadAction.computeBlocking<Boolean, RuntimeException> {
+            supplier().all(consumer::process)
+        }
 }

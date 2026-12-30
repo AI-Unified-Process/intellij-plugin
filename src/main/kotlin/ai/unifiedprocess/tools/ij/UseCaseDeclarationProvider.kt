@@ -184,7 +184,7 @@ class UseCaseDeclarationProvider : PsiSymbolDeclarationProvider {
     }
 }
 
-private class SimpleDeclaration(
+internal class SimpleDeclaration(
     private val element: PsiElement,
     private val range: TextRange,
     private val symbol: Symbol,
