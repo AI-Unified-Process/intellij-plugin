@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.unifiedprocess.tools"
-version = "0.16.0"
+version = "0.17.0"
 
 repositories {
     mavenCentral()
@@ -51,7 +51,7 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
-            <h3>Unreleased</h3>
+            <h3>0.17.0</h3>
             <ul>
                 <li>Architecture tests link to the architecture decision records they check: a gutter icon on
                     <code>@ArchitectureDecision("ADR-003")</code>, on a field, method or class, opens the record, and
