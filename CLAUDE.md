@@ -64,6 +64,12 @@ The plugin's Kotlin sources live in `src/main/kotlin/ai/unifiedprocess/tools/ij/
   word index (`UsageSearchContext.IN_COMMENTS`), excludes test sources, and also feeds `UseCaseUsageSearcher`;
   `UseCaseDeclarationProvider` declares the symbols on the comment references so Find Usages starts there too.
 
+- **ADR navigation** (`ArchitectureDecisionIndex`, `DecisionLineMarkerProviders.kt`, `DecisionFindUsages.kt`): links
+  `@ArchitectureDecision("ADR-XXX")` on architecture tests with the H1 title of the ADR, by gutter icon and Find Usages.
+  The annotation usually sits on a field, so the tests are found through the word index and `UseCaseIndex.annotationAtName`
+  instead of a method search. A Markdown file also has an HTML tree whose line markers are merged in; `decisionIdOf`
+  answers for the Markdown tree only, otherwise the title gets two markers.
+
 - **BPMN editor** (`BpmnFileEditor.kt`): `BpmnEditorProvider` opens `*.bpmn` files (mapped to the XML file type
   in `plugin.xml`) in a JCEF browser, placed before the text editor; `BpmnEditorSelector` selects that
   Diagram tab whenever a `.bpmn` file is opened (the IDE would otherwise restore the tab used last). The page is the bpmn-js modeler + properties
@@ -121,7 +127,11 @@ The plugin assumes the host project follows this shape (from the `aiup-petclinic
   German step-coded style `3a`/`5a` (`### 3a. Keine Treffer gefunden`, branching directly at that step); the
   `scenario` attribute accepts either code as prefix (e.g. `scenario = "3a: Keine Treffer gefunden"`).
 
-The ID/filename/heading patterns live centrally in `UseCaseIndex` (`USE_CASE_ID_LINE`, `USE_CASE_TITLE`, `ACTIVITY_USE_CASE_REF`,
+- Annotation type named `ArchitectureDecision` with `value: String[]` on a field, method or class (written by the
+  aiup-core skill `architecture-test`). ADRs are Markdown files with `ADR-XXX` at the start of the file name or of the H1
+  title.
+
+The ADR patterns live in `ArchitectureDecisionIndex`. The ID/filename/heading patterns of the specs live centrally in `UseCaseIndex` (`USE_CASE_ID_LINE`, `USE_CASE_TITLE`, `ACTIVITY_USE_CASE_REF`,
 `SPEC_FILE_NAME`, `MAIN_SCENARIO_HEADING`, `ALT_FLOW_HEADING`, `BUSINESS_RULE_SITE`, `SCENARIO_CODE`,
 `USE_CASE_REFERENCE`);
 `SpecToUseCaseLineMarkerProvider`, `UseCaseDeclarationProvider`, and `UseCaseUsageSearcher` reference those shared

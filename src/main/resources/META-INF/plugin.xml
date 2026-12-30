@@ -40,6 +40,9 @@
             <li>Gutter icon on <code>### BR-XXX</code> business rule headers jumps to tests referencing that rule</li>
             <li>A second gutter icon on those spec lines and on alternative-flow headings jumps to the code comments
                 that carry the matching Use Case marker</li>
+            <li>Gutter icon on <code>@ArchitectureDecision("ADR-XXX")</code>, on a field, method or class, jumps to
+                that architecture decision record, and the icon on the title of the record jumps back to the
+                architecture tests that check it</li>
             <li>Find Usages (Alt+F7) works in both directions, and an inspection flags Use Case IDs without a spec</li>
         </ul>
         <p>Tests may be written in Java or Kotlin — the annotation is read through UAST, so any JVM
@@ -81,6 +84,15 @@
                 language="Markdown"
                 implementationClass="ai.unifiedprocess.tools.ij.SpecToImplementationLineMarkerProvider"/>
 
+        <!-- Architecture decision records and the architecture tests that check them. -->
+        <codeInsight.lineMarkerProvider
+                language="UAST"
+                implementationClass="ai.unifiedprocess.tools.ij.ArchitectureTestToDecisionLineMarkerProvider"/>
+
+        <codeInsight.lineMarkerProvider
+                language="Markdown"
+                implementationClass="ai.unifiedprocess.tools.ij.DecisionToArchitectureTestLineMarkerProvider"/>
+
         <localInspection
                 language="UAST"
                 shortName="UseCaseIdHasNoSpec"
@@ -96,6 +108,13 @@
         <searcher
                 forClass="com.intellij.find.usages.api.UsageSearchParameters"
                 implementationClass="ai.unifiedprocess.tools.ij.UseCaseUsageSearcher"/>
+
+        <psi.declarationProvider
+                implementation="ai.unifiedprocess.tools.ij.ArchitectureDecisionDeclarationProvider"/>
+
+        <searcher
+                forClass="com.intellij.find.usages.api.UsageSearchParameters"
+                implementationClass="ai.unifiedprocess.tools.ij.ArchitectureDecisionUsageSearcher"/>
 
         <toolWindow
                 id="AI Unified Process Diagram"

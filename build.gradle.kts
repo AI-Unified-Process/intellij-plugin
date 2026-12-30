@@ -51,6 +51,13 @@ intellijPlatform {
             untilBuild = provider { null }
         }
         changeNotes = """
+            <h3>Unreleased</h3>
+            <ul>
+                <li>Architecture tests link to the architecture decision records they check: a gutter icon on
+                    <code>@ArchitectureDecision("ADR-003")</code>, on a field, method or class, opens the record, and
+                    the icon on the title of the record lists its architecture tests. Find Usages works in both
+                    directions, in Java and Kotlin.</li>
+            </ul>
             <h3>0.16.0</h3>
             <ul>
                 <li><code>@UseCase</code> works in Kotlin tests as it does in Java: gutter icons in both directions,
